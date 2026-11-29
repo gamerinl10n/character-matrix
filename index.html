@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>호칭표 · 캐릭터 호칭 워크스페이스</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="brandbar">
+  <div class="brand"><span class="mark" aria-hidden="true">呼</span><strong>호칭표</strong><span class="brand-detail">캐릭터 호칭 워크스페이스</span></div>
+  <div class="actions"><button id="import" type="button">백업 열기</button><button id="backup" type="button">백업 저장</button></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+<main>
+  <section class="project" aria-label="프로젝트">
+    <div><label for="title" class="eyebrow">프로젝트 이름</label><input id="title" maxlength="120"><p id="summary"></p></div>
+    <div class="actions"><button id="new">새 프로젝트</button><button id="demo">예시 열기</button></div>
+  </section>
+  <div class="workspace">
+    <aside class="panel roster">
+      <div class="panel-top"><h2>등장인물</h2><button id="add" class="small" aria-label="등장인물 추가">＋ 추가</button></div>
+      <p class="hint">캐릭터와 집단을 등록하세요.</p>
+      <ul id="people"></ul>
+    </aside>
+    <section class="panel board" aria-labelledby="board-title">
+      <div class="panel-top board-top">
+        <div><h2 id="board-title">호칭 매트릭스</h2><p class="hint">행의 화자가 열의 청자를 부르는 호칭입니다.</p></div>
+        <div class="actions"><select id="export-mode" aria-label="내보낼 표 형식"><option value="matrix">매트릭스</option><option value="list">상세 목록</option></select><button id="csv">CSV</button><button id="copy" class="primary">표 복사</button></div>
+      </div>
+      <div id="matrix" class="scroll"></div>
+      <div class="legend"><span class="confirmed">확정</span><span class="draft">검토 중</span><span class="na">해당 없음</span><span class="missing">미입력</span></div>
+    </section>
+  </div>
+  <p id="status" role="status"></p>
+</main>
+<dialog id="person-dialog">
+  <form id="person-form">
+    <div class="dialog-header"><h2 id="person-heading">등장인물 추가</h2><button type="button" class="close" aria-label="닫기">×</button></div>
+    <label>표시 이름<input name="name" required maxlength="100"></label>
+    <label>원문 이름 / 별칭<input name="original" maxlength="150"></label>
+    <label>유형<select name="kind"><option value="person">캐릭터</option><option value="group">집단</option></select></label>
+    <div class="dialog-footer"><button type="button" id="remove-person" class="danger">삭제</button><button class="primary">저장</button></div>
+    <p id="person-error" class="error" role="alert"></p>
+  </form>
+</dialog>
+<dialog id="entry-dialog">
+  <form id="entry-form">
+    <div class="dialog-header"><h2 id="pair"></h2><button type="button" class="close" aria-label="닫기">×</button></div>
+    <label>원문 호칭<input name="source" maxlength="250" placeholder="예: 队长"></label>
+    <label>번역 호칭<input name="target" maxlength="250" placeholder="예: 대장님"></label>
+    <label>말투<input name="tone" maxlength="150" placeholder="예: 존댓말"></label>
+    <label>메모 / 출처<textarea name="note" rows="3" maxlength="3000"></textarea></label>
+    <label>상태<select name="status"><option value="draft">검토 중</option><option value="confirmed">확정</option><option value="na">해당 없음</option></select></label>
+    <div class="dialog-footer"><button type="button" id="remove-entry" class="danger">기록 삭제</button><button class="primary">저장</button></div>
+    <p id="entry-error" class="error" role="alert"></p>
+  </form>
+</dialog>
+</body>
+</html>

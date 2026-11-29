@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>호칭표 · 캐릭터 호칭 워크스페이스</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f6f6f0;
+  --ink: #242910;
+  --muted: #62664e;
+  --line: #dfe1d4;
+  --accent: #3f522f;
+  --surface: #fffef9;
+  font: 15px/1.5 "Pretendard", "Noto Sans CJK KR", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); }
+.brandbar { border-bottom: 1px solid var(--line); padding: 16px max(24px, calc((100vw - 1340px) / 2)); display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--surface); }
+.brand, .actions, .legend { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.brand { gap:12px; }
+.brand strong { font-size:20px; letter-spacing:-.05em; }
+.mark { display:grid; place-items:center; width:35px; height:35px; border-radius:10px; background:var(--accent); color:white; font-family:serif; font-size:20px; }
+.brand-detail { font-size:12px; color:var(--muted); padding-left:12px; border-left:1px solid var(--line); }
+main { max-width:1388px; padding:36px 24px; margin:auto; }
+.project { display:flex; align-items:flex-end; justify-content:space-between; gap:18px; padding:12px 0 28px; }
+.project > div:first-child { flex:1; min-width:0; }
+.eyebrow { color:var(--accent); font-weight:700; font-size:13px; }
+#title { border:0; background:transparent; padding:2px 0; width:100%; font-size:clamp(29px,4.1vw,53px); font-weight:800; letter-spacing:-.075em; }
+#summary { color:var(--muted); margin:6px 0 0; }
+.workspace { display:grid; grid-template-columns:235px minmax(0,1fr); gap:16px; align-items:start; }
+.panel { background:var(--surface); border:1px solid var(--line); border-radius:16px; min-width:0; box-shadow:0 2px 4px #24291008; }
+.panel-top { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+h2 { font-size:20px; margin:0; letter-spacing:-.05em; overflow-wrap:anywhere; }
+.hint { font-size:13px; color:var(--muted); margin:4px 0 0; }
+.roster, .board-top { padding:20px; }
+.board-top { flex-wrap:wrap; }
+#people { list-style:none; margin:15px 0 0; padding:0; display:grid; gap:5px; max-height:62vh; overflow:auto; }
+.person { width:100%; min-width:0; text-align:left; display:flex; align-items:center; gap:10px; padding:8px; border-color:transparent; background:#f6f7ef; }
+.person b, .person small { display:block; overflow-wrap:anywhere; }
+.person small { color:var(--muted); font-weight:400; }
+.avatar { flex:none; display:grid; place-items:center; width:30px; height:30px; background:#e6ebd9; border-radius:8px; color:var(--accent); }
+button, select, input, textarea { font:inherit; color:inherit; }
+button, select { border:1px solid var(--line); padding:7px 12px; border-radius:8px; background:var(--surface); cursor:pointer; font-size:13px; font-weight:650; }
+button:hover { border-color:#8d9b79; background:#eef0e4; }
+.primary { background:var(--accent); border-color:var(--accent); color:white; }
+.primary:hover { background:#334728; color:white; }
+.small { padding:4px 8px; white-space:nowrap; }
+:focus-visible { outline:2px solid #638249; outline-offset:2px; }
+.scroll { overflow:auto; border-block:1px solid var(--line); max-height:62vh; }
+table { border-collapse:separate; border-spacing:0; width:100%; table-layout:fixed; }
+th, td { border-bottom:1px solid var(--line); border-right:1px solid var(--line); }
+th:last-child, td:last-child { border-right:0; }
+tbody tr:last-child > * { border-bottom:0; }
+th { background:#f1f3e8; padding:11px 12px; text-align:left; overflow-wrap:anywhere; }
+thead th { position:sticky; top:0; z-index:2; }
+th:first-child { position:sticky; left:0; width:145px; z-index:1; }
+thead th:first-child { z-index:3; color:var(--muted); font-size:12px; }
+td { padding:5px; height:62px; }
+.cell { width:100%; min-height:48px; display:grid; align-content:center; justify-items:start; padding:5px 8px; border-color:transparent; text-align:left; overflow-wrap:anywhere; }
+.cell small { font-size:11px; font-weight:500; }
+.confirmed { background:#e7efdd; color:#35502c; }
+.draft { background:#fff1d3; color:#62490d; }
+.na, .diagonal { background:#f0f0eb; color:#55584d; }
+.diagonal { text-align:center; }
+.missing { background:#fafaf5; color:#666951; }
+.legend { padding:14px 20px; color:var(--muted); font-size:12px; }
+.legend span { padding:3px 8px; border-radius:5px; }
+.empty { padding:28px 20px; color:var(--muted); }
+#status { color:var(--muted); font-size:13px; min-height:1.5em; }
+dialog { width:min(470px, calc(100% - 28px)); max-height:calc(100% - 36px); border:1px solid var(--line); border-radius:16px; padding:22px; color:var(--ink); background:var(--surface); }
+dialog::backdrop { background:#252e1a80; }
+.dialog-header, .dialog-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+.dialog-footer { margin:18px 0 0; }
+.close { font-size:22px; line-height:1; }
+dialog label { display:grid; gap:4px; margin-top:10px; font-weight:650; font-size:13px; }
+dialog input, dialog textarea, dialog select { min-width:0; width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; background:white; }
+.danger, .error { color:#912e23; }
+.error { margin:8px 0 0; }
+.error:empty { display:none; }
+@media (max-width:700px) {
+  .brand-detail { display:none; }
+  main { padding:18px 12px; }
+  .brandbar { padding:12px; }
+  .project { align-items:flex-start; flex-direction:column; }
+  .workspace { grid-template-columns:minmax(0,1fr); }
+  #people { grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); max-height:170px; }
+  th:first-child { width:115px; }
+}
+button:disabled, button:disabled:hover { opacity:.55; cursor:default; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<header class="brandbar">
+  <div class="brand"><span class="mark" aria-hidden="true">呼</span><strong>호칭표</strong><span class="brand-detail">캐릭터 호칭 워크스페이스</span></div>
+  <div class="actions"><button id="import" type="button">백업 열기</button><button id="backup" type="button">백업 저장</button></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</header>
+<main>
+  <section class="project" aria-label="프로젝트">
+    <div><label for="title" class="eyebrow">프로젝트 이름</label><input id="title" maxlength="120"><p id="summary"></p></div>
+    <div class="actions"><button id="new">새 프로젝트</button><button id="demo">예시 열기</button></div>
+  </section>
+  <div class="workspace">
+    <aside class="panel roster">
+      <div class="panel-top"><h2>등장인물</h2><button id="add" class="small" aria-label="등장인물 추가">＋ 추가</button></div>
+      <p class="hint">캐릭터와 집단을 등록하세요.</p>
+      <ul id="people"></ul>
+    </aside>
+    <section class="panel board" aria-labelledby="board-title">
+      <div class="panel-top board-top">
+        <div><h2 id="board-title">호칭 매트릭스</h2><p class="hint">행의 화자가 열의 청자를 부르는 호칭입니다.</p></div>
+        <div class="actions"><select id="export-mode" aria-label="내보낼 표 형식"><option value="matrix">매트릭스</option><option value="list">상세 목록</option></select><button id="csv">CSV</button><button id="copy" class="primary">표 복사</button></div>
+      </div>
+      <div id="matrix" class="scroll"></div>
+      <div class="legend"><span class="confirmed">확정</span><span class="draft">검토 중</span><span class="na">해당 없음</span><span class="missing">미입력</span></div>
+    </section>
+  </div>
+  <p id="status" role="status"></p>
+</main>
+<dialog id="person-dialog">
+  <form id="person-form">
+    <div class="dialog-header"><h2 id="person-heading">등장인물 추가</h2><button type="button" class="close" aria-label="닫기">×</button></div>
+    <label>표시 이름<input name="name" required maxlength="100"></label>
+    <label>원문 이름 / 별칭<input name="original" maxlength="150"></label>
+    <label>유형<select name="kind"><option value="person">캐릭터</option><option value="group">집단</option></select></label>
+    <div class="dialog-footer"><button type="button" id="remove-person" class="danger">삭제</button><button class="primary">저장</button></div>
+    <p id="person-error" class="error" role="alert"></p>
+  </form>
+</dialog>
+<dialog id="entry-dialog">
+  <form id="entry-form">
+    <div class="dialog-header"><h2 id="pair"></h2><button type="button" class="close" aria-label="닫기">×</button></div>
+    <label>원문 호칭<input name="source" maxlength="250" placeholder="예: 队长"></label>
+    <label>번역 호칭<input name="target" maxlength="250" placeholder="예: 대장님"></label>
+    <label>말투<input name="tone" maxlength="150" placeholder="예: 존댓말"></label>
+    <label>메모 / 출처<textarea name="note" rows="3" maxlength="3000"></textarea></label>
+    <label>상태<select name="status"><option value="draft">검토 중</option><option value="confirmed">확정</option><option value="na">해당 없음</option></select></label>
+    <div class="dialog-footer"><button type="button" id="remove-entry" class="danger">기록 삭제</button><button class="primary">저장</button></div>
+    <p id="entry-error" class="error" role="alert"></p>
+  </form>
+</dialog>
+<script>
+const AddressModel = (() => {
+  const statuses = Object.freeze({
+    draft: '검토 중',
+    confirmed: '확정',
+    na: '해당 없음',
+  });
+  const pairKey = (from, to) => JSON.stringify([from, to]);
+  const isText = value => typeof value === 'string';
+  const hasText = value => isText(value) && value.trim().length > 0;
+  const spreadsheetFormula = /^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠]/u;
+
+  function empty() {
+    return { version: 1, title: '새 프로젝트', people: [], entries: [] };
+  }
+
+  function demo() {
+    const people = [
+      { id: 'lia', name: '리아', original: '莉娅', kind: 'person' },
+      { id: 'haru', name: '하루', original: '春', kind: 'person' },
+      { id: 'sen', name: '센', original: '森', kind: 'person' },
+      { id: 'mira', name: '미라', original: '米拉', kind: 'person' },
+      { id: 'crew', name: '탐사대', original: '勘探队', kind: 'group' },
+    ];
+    const sample = [
+      ['lia', 'haru', '小春', '하루야', '반말', '둘만 있을 때 쓰는 호칭.', 'confirmed'],
+      ['haru', 'lia', '队长', '대장님', '존댓말', '임무 중 기본 호칭.', 'confirmed'],
+      ['lia', 'sen', '森医生', '센 선생님', '존댓말', '', 'confirmed'],
+      ['sen', 'lia', '莉娅', '리아', '반말', '', 'confirmed'],
+      ['haru', 'sen', '森老师', '센 선생님', '존댓말', '의무실 장면에서 확인 필요.', 'draft'],
+      ['lia', 'mira', '米拉', '미라', '반말', '', 'confirmed'],
+      ['mira', 'lia', '长官', '지휘관님', '존댓말', '', 'confirmed'],
+      ['mira', 'sen', '', '', '', '직접 대화하는 장면 없음.', 'na'],
+      ['lia', 'crew', '各位', '여러분', '존댓말', '탐사대 전체를 향한 연설.', 'confirmed'],
+      ['haru', 'crew', '大家', '다들', '반말', '', 'draft'],
+      ['sen', 'crew', '诸位', '여러분', '존댓말', '', 'confirmed'],
+    ];
+    const entries = sample.map(([from, to, source, target, tone, note, status]) => ({
+      from, to, source, target, tone, note, status,
+    }));
+    return { version: 1, title: '여명 항로', people, entries };
+  }
+
+  function validate(project) {
+    if (!project || project.version !== 1 || !hasText(project.title)
+        || !Array.isArray(project.people) || !Array.isArray(project.entries)) {
+      throw new Error('호칭표 프로젝트 JSON 형식이 올바르지 않습니다.');
+    }
+
+    const ids = new Set();
+    const names = new Set();
+    for (const [index, person] of project.people.entries()) {
+      if (!person || !hasText(person.id) || !hasText(person.name) || !isText(person.original)
+          || !['person', 'group'].includes(person.kind)) {
+        throw new Error(`${index + 1}번째 인물 또는 그룹의 형식이 올바르지 않습니다.`);
+      }
+      if (ids.has(person.id)) {
+        throw new Error('프로젝트에 중복된 인물 또는 그룹 ID가 있습니다.');
+      }
+      const name = person.name.trim().normalize('NFC');
+      if (names.has(name)) throw new Error('표시 이름을 서로 다르게 입력하세요.');
+      names.add(name);
+      ids.add(person.id);
+    }
+
+    const pairs = new Set();
+    for (const [index, entry] of project.entries.entries()) {
+      if (!entry || !ids.has(entry.from) || !ids.has(entry.to) || entry.from === entry.to
+          || ![entry.source, entry.target, entry.tone, entry.note].every(isText)
+          || !isText(entry.status) || !Object.hasOwn(statuses, entry.status)) {
+        throw new Error(`${index + 1}번째 호칭의 형식 또는 화자·청자가 올바르지 않습니다.`);
+      }
+      const key = pairKey(entry.from, entry.to);
+      if (pairs.has(key)) {
+        throw new Error('같은 화자·청자 조합의 호칭 항목이 중복되었습니다.');
+      }
+      pairs.add(key);
+    }
+
+    return project;
+  }
+
+  function exportRows(project, mode) {
+    if (mode === 'matrix') {
+      const entries = new Map(project.entries.map(entry => [pairKey(entry.from, entry.to), entry]));
+      return [
+        ['화자 ↓ / 청자 →', ...project.people.map(person => person.name)],
+        ...project.people.map(from => [
+          from.name,
+          ...project.people.map(to => {
+            const entry = entries.get(pairKey(from.id, to.id));
+            return entry?.status === 'na' ? statuses.na : entry?.target ?? '';
+          }),
+        ]),
+      ];
+    }
+
+    if (mode !== 'list') throw new Error('지원하지 않는 표 형식입니다.');
+    const names = new Map(project.people.map(person => [person.id, person.name]));
+
+    return [
+      ['화자', '청자', '원문 호칭', '번역 호칭', '말투', '비고', '상태'],
+      ...project.entries.map(entry => [
+        names.get(entry.from), names.get(entry.to), entry.source, entry.target, entry.tone,
+        entry.note, statuses[entry.status],
+      ]),
+    ];
+  }
+
+  function serialize(rows, delimiter) {
+    return rows.map(row => row.map(value => {
+      const safe = spreadsheetFormula.test(value) ? "'" + value : value;
+      return /["\r\n]/.test(safe) || safe.includes(delimiter)
+        ? '"' + safe.replaceAll('"', '""') + '"'
+        : safe;
+    }).join(delimiter)).join('\r\n');
+  }
+
+  return { demo, empty, validate, exportRows, serialize, statuses };
+})();
+
+</script>
+<script>
+'use strict';
+
+const $ = (selector) => document.querySelector(selector);
+const storageKey = 'address-matrix-v1';
+const stateLabels = AddressModel.statuses;
+let currentPerson;
+let currentPair;
+let storageError = '';
+let project = AddressModel.demo();
+
+try {
+  const stored = localStorage.getItem(storageKey);
+  if (stored) project = AddressModel.validate(JSON.parse(stored));
+} catch {
+  storageError = '이전 작업을 읽을 수 없습니다. 백업 파일이 있으면 다시 열 수 있습니다.';
+}
+
+function element(tag, label, className) {
+  const node = document.createElement(tag);
+  if (label) node.textContent = label;
+  if (className) node.className = className;
+  return node;
+}
+
+function status(message) {
+  $('#status').textContent = message;
+}
+
+function save(message = '이 브라우저에 저장했습니다.') {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(project));
+    status(message);
+  } catch {
+    status('브라우저에 저장할 수 없습니다. 백업 저장으로 작업을 보관하세요.');
+  }
+}
+
+function getEntry(from, to) {
+  return project.entries.find((entry) => entry.from === from && entry.to === to);
+}
+
+function render() {
+  $('#title').value = project.title;
+  const { people, entries } = project;
+  const confirmed = entries.filter((entry) => entry.status === 'confirmed').length;
+  const pending = entries.filter((entry) => entry.status === 'draft').length;
+  $('#summary').textContent = `등장인물 ${people.length}명·팀　·　확정 ${confirmed}건　·　검토 중 ${pending}건`;
+
+  const roster = people.map((person) => {
+    const item = element('li');
+    const button = element('button', '', 'person');
+    const group = person.kind === 'group';
+    const avatar = element('span', group ? '集' : Array.from(person.name)[0], 'avatar');
+    avatar.setAttribute('aria-hidden', 'true');
+    const caption = element('span');
+    const type = group ? '집단' : '캐릭터';
+    caption.append(element('b', person.name), element('small', person.original ? `${person.original} · ${type}` : type));
+    button.append(avatar, caption);
+    button.addEventListener('click', () => editPerson(person));
+    item.append(button);
+    return item;
+  });
+  $('#people').replaceChildren(...roster);
+
+  $('#copy').disabled = people.length < 2;
+  $('#csv').disabled = people.length < 2;
+  const container = $('#matrix');
+  if (!people.length) {
+    container.replaceChildren(element('p', '등장인물을 추가하면 호칭표가 만들어집니다.', 'empty'));
+    return;
+  }
+
+  const table = element('table');
+  table.setAttribute('aria-label', '화자와 청자별 호칭표');
+  table.style.minWidth = `${145 + 126 * people.length}px`;
+  const headers = table.createTHead().insertRow();
+  headers.append(element('th', '화자 ↓ / 청자 →'));
+  for (const listener of people) {
+    const header = element('th', listener.name);
+    header.scope = 'col';
+    headers.append(header);
+  }
+  const entriesBySpeaker = new Map();
+  for (const entry of entries) {
+    if (!entriesBySpeaker.has(entry.from)) entriesBySpeaker.set(entry.from, new Map());
+    entriesBySpeaker.get(entry.from).set(entry.to, entry);
+  }
+  const body = table.createTBody();
+  for (const speaker of people) {
+    const row = body.insertRow();
+    const rowHeader = element('th', speaker.name);
+    rowHeader.scope = 'row';
+    row.append(rowHeader);
+    for (const listener of people) {
+      const cell = row.insertCell();
+      if (speaker.id === listener.id) {
+        cell.className = 'diagonal';
+        cell.textContent = '—';
+        continue;
+      }
+      const entry = entriesBySpeaker.get(speaker.id)?.get(listener.id);
+      const button = element('button', '', `cell ${entry?.status ?? 'missing'}`);
+      const label = entry?.status === 'na' ? stateLabels.na : entry?.target || entry?.source || '＋ 입력';
+      button.append(element('span', label));
+      if (entry && entry.status !== 'na') {
+        button.append(element('small', [stateLabels[entry.status], entry.tone].filter(Boolean).join(' · ')));
+      }
+      button.setAttribute('aria-label', `${speaker.name} → ${listener.name} · ${label}`);
+      button.addEventListener('click', () => editEntry(speaker, listener));
+      cell.append(button);
+    }
+  }
+  container.replaceChildren(table);
+}
+
+function editPerson(person) {
+  currentPerson = person;
+  const form = $('#person-form');
+  form.reset();
+  $('#person-error').textContent = '';
+  $('#person-heading').textContent = person ? '등장인물 편집' : '등장인물 추가';
+  $('#remove-person').hidden = !person;
+  if (person) {
+    for (const field of ['name', 'original', 'kind']) form.elements.namedItem(field).value = person[field];
+  }
+  $('#person-dialog').showModal();
+}
+
+function editEntry(speaker, listener) {
+  currentPair = { from: speaker.id, to: listener.id };
+  const entry = getEntry(speaker.id, listener.id);
+  const form = $('#entry-form');
+  form.reset();
+  $('#entry-error').textContent = '';
+  $('#pair').textContent = `${speaker.name} → ${listener.name}`;
+  $('#remove-entry').hidden = !entry;
+  if (entry) {
+    for (const field of ['source', 'target', 'tone', 'note', 'status']) form.elements.namedItem(field).value = entry[field];
+  }
+  $('#entry-dialog').showModal();
+}
+
+function commit(candidate) {
+  project = AddressModel.validate(candidate);
+  save();
+  render();
+}
+
+$('#person-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(event.currentTarget));
+  fields.name = fields.name.trim();
+  fields.original = fields.original.trim();
+  const person = { ...fields, id: currentPerson?.id ?? crypto.randomUUID() };
+  const people = currentPerson
+    ? project.people.map((item) => item.id === person.id ? person : item)
+    : [...project.people, person];
+  try {
+    commit({ ...project, people });
+    $('#person-dialog').close();
+  } catch (error) {
+    $('#person-error').textContent = error.message;
+  }
+});
+
+$('#entry-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(event.currentTarget));
+  for (const field of ['source', 'target', 'tone', 'note']) fields[field] = fields[field].trim();
+  if (fields.status === 'confirmed' && !fields.target) {
+    $('#entry-error').textContent = '확정하려면 번역 호칭을 입력하세요.';
+    return;
+  }
+  if (fields.status === 'draft' && !['source', 'target', 'tone', 'note'].some((field) => fields[field])) {
+    $('#entry-error').textContent = '호칭, 말투 또는 메모를 입력하세요.';
+    return;
+  }
+  const { from, to } = currentPair;
+  const entries = project.entries.filter((item) => item.from !== from || item.to !== to);
+  try {
+    commit({ ...project, entries: [...entries, { ...currentPair, ...fields }] });
+    $('#entry-dialog').close();
+  } catch (error) {
+    $('#entry-error').textContent = error.message;
+  }
+});
+
+$('#remove-person').addEventListener('click', () => {
+  const { id, name } = currentPerson;
+  if (!confirm(`‘${name}’과 연결된 호칭 기록을 삭제할까요?`)) return;
+  commit({
+    ...project,
+    people: project.people.filter((person) => person.id !== id),
+    entries: project.entries.filter((entry) => entry.from !== id && entry.to !== id),
+  });
+  $('#person-dialog').close();
+});
+
+$('#remove-entry').addEventListener('click', () => {
+  if (!confirm('이 방향의 호칭 기록을 삭제할까요?')) return;
+  const { from, to } = currentPair;
+  commit({ ...project, entries: project.entries.filter((item) => item.from !== from || item.to !== to) });
+  $('#entry-dialog').close();
+});
+
+for (const button of document.querySelectorAll('.close')) {
+  button.addEventListener('click', () => button.closest('dialog').close());
+}
+$('#add').addEventListener('click', () => editPerson());
+
+$('#title').addEventListener('change', (event) => {
+  project.title = event.currentTarget.value.trim() || AddressModel.empty().title;
+  event.currentTarget.value = project.title;
+  save();
+});
+
+function mayReplace() {
+  return (!project.people.length && !project.entries.length && project.title === AddressModel.empty().title)
+    || confirm('현재 작업을 교체할까요? 보관하려면 먼저 백업을 저장하세요.');
+}
+
+$('#new').addEventListener('click', () => {
+  if (mayReplace()) commit(AddressModel.empty());
+});
+$('#demo').addEventListener('click', () => {
+  if (mayReplace()) commit(AddressModel.demo());
+});
+
+function download(content, mime, extension) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const anchor = element('a');
+  anchor.href = url;
+  const filename = project.title.replace(/[\\/:*?"<>|\x00-\x1f]/g, '_');
+  anchor.download = `${filename}.${extension}`;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('#backup').addEventListener('click', () => download(JSON.stringify(project, null, 2), 'application/json', 'json'));
+$('#import').addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', async (event) => {
+  const file = event.currentTarget.files[0];
+  event.currentTarget.value = '';
+  if (!file) return;
+  try {
+    const candidate = AddressModel.validate(JSON.parse((await file.text()).replace(/^\uFEFF/, '')));
+    if (mayReplace()) commit(candidate);
+  } catch (error) {
+    status(`백업을 열 수 없습니다. ${error instanceof SyntaxError ? 'JSON 형식을 확인하세요.' : error.message}`);
+  }
+});
+
+function exportText(delimiter) {
+  return AddressModel.serialize(AddressModel.exportRows(project, $('#export-mode').value), delimiter);
+}
+
+$('#csv').addEventListener('click', () => download('\uFEFF' + exportText(','), 'text/csv;charset=utf-8', 'csv'));
+$('#copy').addEventListener('click', async () => {
+  const content = exportText('\t');
+  try {
+    await navigator.clipboard.writeText(content);
+    status('표를 복사했습니다. 스프레드시트에 붙여넣으세요.');
+  } catch {
+    const dialog = element('dialog');
+    dialog.setAttribute('aria-label', '스프레드시트에 붙여넣을 표');
+    const label = element('label', '선택된 표를 Ctrl+C 또는 ⌘C로 복사하세요.');
+    const field = element('textarea');
+    field.rows = 8;
+    field.readOnly = true;
+    field.value = content;
+    const close = element('button', '닫기');
+    close.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => dialog.remove());
+    label.append(field);
+    dialog.append(label, close);
+    document.body.append(dialog);
+    dialog.showModal();
+    field.select();
+  }
+});
+
+render();
+status(storageError || '작업 내용은 이 브라우저에 자동 저장됩니다.');
+
+</script>
+</body>
+</html>
