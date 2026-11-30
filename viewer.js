@@ -2,7 +2,14 @@
 
 const $ = (selector) => document.querySelector(selector);
 const labels = AddressModel.statuses;
-const apiPath = $('meta[name="feishu-sheet-api"]').content;
+const providers = {
+  google: { label: 'Google Sheets', auth: '/auth/google', api: 'google-sheet-api' },
+  feishu: { label: 'Feishu', auth: '/auth/feishu', api: 'feishu-sheet-api' },
+};
+
+function providerFor(link) {
+  return link.hostname === 'docs.google.com' ? providers.google : providers.feishu;
+}
 let activeLink;
 
 function node(tag, text, className) {
@@ -42,7 +49,10 @@ function showMatrix(project, link) {
     : '가상 데이터 예시';
   $('#original').hidden = !link;
   $('#refresh').hidden = !link;
-  if (link) $('#original').href = link.href;
+  if (link) {
+    $('#original').href = link.href;
+    $('#original').textContent = `${providerFor(link).label} 원본 열기`;
+  }
   else $('#original').removeAttribute('href');
   const matrix = $('#matrix');
   if (!project.entries.length) {
@@ -90,9 +100,11 @@ function showMatrix(project, link) {
 }
 
 async function readSheet(link) {
-  if (!apiPath) throw new Error('이 사이트에는 Feishu 연결이 설정되어 있지 않습니다. 예시 보기로 화면을 확인할 수 있습니다.');
+  const provider = providerFor(link);
+  const apiPath = $(`meta[name="${provider.api}"]`).content;
+  if (!apiPath) throw new Error(`이 사이트에는 ${provider.label} 연결이 설정되어 있지 않습니다. 예시 보기로 화면을 확인할 수 있습니다.`);
   const endpoint = new URL(apiPath, location.href);
-  if (endpoint.origin !== location.origin || endpoint.username || endpoint.password) throw new Error('Feishu 연결 주소는 이 사이트와 같은 출처여야 합니다.');
+  if (endpoint.origin !== location.origin || endpoint.username || endpoint.password) throw new Error('시트 연결 주소는 이 사이트와 같은 출처여야 합니다.');
   const response = await fetch(endpoint, {
     method: 'POST',
     credentials: 'same-origin',
@@ -104,12 +116,13 @@ async function readSheet(link) {
     body: JSON.stringify({ url: link.href }),
   });
   if (response.status === 401) {
-    $('#sign-in').href = new URL('/auth/feishu', endpoint);
+    $('#sign-in').href = new URL(provider.auth, endpoint);
+    $('#sign-in').textContent = `${provider.label} 로그인`;
     $('#sign-in').hidden = false;
-    throw new Error('회사 Feishu 계정으로 로그인한 다음 링크를 다시 입력하세요.');
+    throw new Error(`${provider.label} 계정으로 로그인한 다음 링크를 다시 입력하세요.`);
   }
-  if (response.status === 403) throw new Error('이 시트를 열람할 권한이 없습니다. Feishu 원본의 공유 권한을 확인하세요.');
-  if (!response.ok) throw new Error('Feishu 시트를 불러오지 못했습니다. 잠시 뒤 다시 시도하세요.');
+  if (response.status === 403) throw new Error('이 시트를 열람할 권한이 없습니다. 원본의 공유 권한을 확인하세요.');
+  if (!response.ok) throw new Error('시트를 불러오지 못했습니다. 잠시 뒤 다시 시도하세요.');
   return response.json();
 }
 
@@ -134,7 +147,7 @@ async function convert({ demo = false, input } = {}) {
   } catch (error) {
     $('#stage').textContent = '';
     $('#error').textContent = error.name === 'TimeoutError'
-      ? 'Feishu 응답 시간이 초과됐습니다. 다시 시도하세요.'
+      ? '시트 응답 시간이 초과됐습니다. 다시 시도하세요.'
       : error.message;
   } finally {
     $('#progress').hidden = true;

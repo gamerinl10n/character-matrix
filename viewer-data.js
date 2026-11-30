@@ -8,11 +8,26 @@ const FeishuViewerData = (() => {
   function parseLink(raw) {
     const input = typeof raw === 'string' ? raw.trim() : '';
     const match = /^https:\/\/([^/?#]+)([^?#]*)/i.exec(input);
-    const error = 'https://로 시작하는 Feishu 스프레드시트 링크를 입력하세요.';
-    if (!match || !hostPattern.test(match[1]) || /[\\\s\p{Cc}]/u.test(input)) {
+    const error = 'https://로 시작하는 Feishu 또는 Google Sheets 링크를 입력하세요.';
+    if (!match || /[\\\s\p{Cc}]/u.test(input)) {
       throw new Error(error);
     }
 
+    if (match[1].toLowerCase() === 'docs.google.com') {
+      const spreadsheet = /^\/spreadsheets\/d\/([A-Za-z0-9_-]+)(?:\/(?:edit|view|preview))?\/?$/.exec(match[2]);
+      if (!spreadsheet) throw new Error('Google Sheets의 /spreadsheets/d/ 문서 링크를 입력하세요.');
+      const source = new URL(input);
+      const queryIds = source.searchParams.getAll('gid');
+      const fragmentIds = new URLSearchParams(source.hash.slice(1)).getAll('gid');
+      const ids = [...queryIds, ...fragmentIds];
+      if (ids.some((id) => !/^\d+$/.test(id)) || new Set(ids).size > 1) {
+        throw new Error('Google Sheets 링크의 탭 ID를 확인하세요.');
+      }
+      const url = new URL(`https://docs.google.com/spreadsheets/d/${spreadsheet[1]}/edit`);
+      if (ids.length) url.searchParams.set('gid', ids[0]);
+      return url;
+    }
+    if (!hostPattern.test(match[1])) throw new Error(error);
     if (!pathPattern.test(match[2])) {
       throw new Error('Feishu 스프레드시트의 /sheets/ 문서 링크를 입력하세요.');
     }
