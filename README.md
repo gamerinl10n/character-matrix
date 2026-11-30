@@ -1,17 +1,32 @@
-# 호칭표
+# Character Matrix
 
-게임 대사 번역과 검수에 쓰는 화자·청자별 호칭표 편집기입니다.
+**게임 번역가를 위한 캐릭터 호칭표**  
+An offline dialogue address matrix for game localization.
 
-## 사용법
+[**실행 파일 받기**](./%ED%98%B8%EC%B9%AD%ED%91%9C.html) · [버그 및 기능 제안](https://github.com/gamerinl10n/character-matrix/issues)
 
-1. 단일 실행 파일 `호칭표.html`을 내려받아 브라우저에서 엽니다.
-2. 인물과 그룹을 등록합니다. 샘플 프로젝트에서 예시를 확인할 수 있습니다.
-3. 표의 행에서 화자를, 열에서 청자를 찾고 교차하는 셀을 엽니다. 원문 호칭과 번역 호칭, 말투, 상태, 비고를 기록합니다. 같은 두 사람도 화자와 청자에 따라 별도 호칭을 가집니다.
-4. 작업표를 CSV로 내보내거나 TSV를 복사해 엑셀 또는 구글 스프레드시트에 붙여넣습니다. 매트릭스는 번역 호칭을 한눈에 보기 좋고, 목록은 원문 호칭과 말투, 상태까지 전달할 때 쓰기 좋습니다.
-5. 작업을 옮기거나 보존하려면 JSON으로 백업하고, 다시 작업할 브라우저에서 가져옵니다.
+## 같은 두 캐릭터도 서로 다르게 부릅니다
 
-브라우저 자동 저장은 같은 브라우저 프로필과 실행 위치에서 이어집니다. 다른 기기나 브라우저로 옮길 때는 JSON 백업을 사용하세요. 앱 실행에는 서버와 계정이 필요 없습니다.
+예시 프로젝트에서 리아는 하루를 **하루야**, 하루는 리아를 **대장님**이라고 부릅니다. 행은 화자, 열은 청자입니다. 탐사대처럼 여러 명을 묶은 집단도 청자로 등록할 수 있습니다.
+
+| 화자 ↓ / 청자 → | 리아 | 하루 | 탐사대 |
+| --- | --- | --- | --- |
+| 리아 | — | 하루야 · 반말 | 여러분 · 존댓말 |
+| 하루 | 대장님 · 존댓말 | — | 다들 · 반말 |
+
+## 바로 사용하기
+
+1. [호칭표.html](./%ED%98%B8%EC%B9%AD%ED%91%9C.html)을 열고 GitHub의 **Download raw file** 버튼으로 받은 뒤 브라우저에서 엽니다. 설치와 계정이 필요 없습니다.
+2. 처음에는 **여명 항로** 예시가 표시됩니다. **새 프로젝트**를 눌러 캐릭터와 집단을 추가합니다.
+3. 행과 열이 만나는 칸을 눌러 원문·번역 호칭, 말투, 출처 메모를 입력하고 **검토 중**, **확정**, **해당 없음** 중 하나를 지정합니다.
+4. **표 복사**로 엑셀이나 구글 스프레드시트에 붙여넣거나 **CSV**로 받습니다. **매트릭스**는 번역 호칭을, **상세 목록**은 원문·말투·검수 상태까지 보여 줍니다.
+
+작업은 같은 브라우저 프로필과 실행 위치에 자동 저장됩니다. 다른 기기에서 이어서 편집하려면 **백업 저장**으로 받은 JSON 파일을 **백업 열기**에서 불러오세요.
+
+## English quick start
+
+Download [the standalone HTML file](./%ED%98%B8%EC%B9%AD%ED%91%9C.html) using GitHub’s **Download raw file** button, then open it in your browser. The interface is in Korean. Register characters and groups, then select a cell to record how the speaker in that row addresses the listener in that column. Export the matrix or detailed list as CSV, copy it to a spreadsheet, or back up the editable project as JSON.
 
 ## 소스
 
-소스 묶음에 포함된 `index.html`을 브라우저에서 열면 로컬에서 실행할 수 있습니다. GitHub Pages에 올릴 때는 폴더 구조를 유지하고 `index.html`이 있는 위치를 배포 루트로 지정합니다.
+저장소를 내려받고 `index.html`을 열면 실행됩니다. 편집 화면은 [app.js](./app.js), 프로젝트 데이터와 내보내기 규칙은 [model.js](./model.js), 화면 스타일은 [style.css](./style.css)에 있습니다.
