@@ -40,7 +40,7 @@ Download [the standalone HTML file](./%ED%98%B8%EC%B9%AD%ED%91%9C.html) using Gi
 
 ## Feishu와 Google Sheets 뷰어
 
-[시트 호칭표 뷰어](https://gamerinl10n.github.io/character-matrix/feishu.html)의 **예시 보기**에서 변환 진행과 읽기 전용 매트릭스를 체험할 수 있습니다. 실제 비공개 문서 열람은 승인된 서버에 연결해야 합니다.
+[시트 호칭표 뷰어](https://gamerinl10n.github.io/character-matrix/feishu.html)의 **호칭표 예시**에서 변환 진행과 읽기 전용 매트릭스를 체험할 수 있습니다. 실제 비공개 문서 열람은 승인된 서버에 연결해야 합니다.
 
 시트 첫 행의 필수 열은 **화자**, **청자**, **원문 호칭**, **번역 호칭**입니다. **말투**, **비고**, **상태**는 선택입니다. 상태는 `검토 중`, `확정`, `해당 없음`을 사용합니다. 호칭 수정은 해당 스프레드시트 원본에서 하고 뷰어에서 새로고침합니다.
 
@@ -58,3 +58,7 @@ Download [the standalone HTML file](./%ED%98%B8%EC%B9%AD%ED%91%9C.html) using Gi
 같은 입력칸에 Google Sheets 공유 링크를 붙여넣을 수 있습니다. 일반 `docs.google.com/spreadsheets/d/…/edit` 링크를 지원하며, 쿼리 또는 해시의 `gid`로 탭을 지정할 수 있습니다. Feishu와 같은 머리글 형식을 사용합니다.
 
 같은 출처의 Google Sheets 읽기 엔드포인트를 `google-sheet-api` 메타 항목에 설정합니다. 요청과 응답 형식은 위 계약과 동일하며, `401`일 때 로그인 링크는 `/auth/google`입니다. 읽기 서버는 URL과 탭 ID를 다시 검증하고 사용자의 Google Sheets 읽기 권한으로 요청합니다. 공개 데모는 두 설정을 모두 비워 둡니다.
+
+### 관계 DB 형식
+
+첫 행에 화자·청자·말투와 관계 DB 메타데이터 열이 있으면 관계 목록을 자동 인식합니다. 칸에는 말투가 나오며, 시점·조건, 상태, 근거와 원본 행은 상세에서 확인할 수 있습니다. 복수 기록을 유지하며 자기 호칭 행은 제외 건수를 표시합니다. 화자와 청자는 각각 검색하고 페이지를 이동할 수 있습니다. **관계 DB 예시**로 체험할 수 있습니다.

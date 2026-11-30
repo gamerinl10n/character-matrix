@@ -18,3 +18,6 @@
 @media (max-width: 440px) {
   .connect-actions { align-items: stretch; flex-direction: column; }
 }
+.matrix-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 0 20px 14px; }
+.matrix-filters label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.matrix-filters input { width: min(145px, 36vw); border: 1px solid var(--line); border-radius: 8px; background: white; padding: 7px 9px; }
