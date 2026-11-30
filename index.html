@@ -19,6 +19,32 @@
     <div><label for="title" class="eyebrow">프로젝트 이름</label><input id="title" maxlength="120"><p id="summary"></p></div>
     <div class="actions"><button id="new">새 프로젝트</button><button id="demo">예시 열기</button></div>
   </section>
+  <section class="panel intake" aria-labelledby="intake-title">
+    <h2 id="intake-title">호칭 입력</h2>
+    <form id="quick-form" class="quick-form">
+      <label>화자<input name="speaker" list="known-people" required placeholder="리아"></label>
+      <label>청자<input name="listener" list="known-people" required placeholder="하루"></label>
+      <label>원문 호칭<input name="source" placeholder="小春"></label>
+      <label>번역 호칭<input name="target" placeholder="하루야"></label>
+      <label>말투<input name="tone" placeholder="반말"></label>
+      <button class="primary">한 줄 추가</button>
+    </form>
+    <datalist id="known-people"></datalist>
+    <details open class="paste-area">
+      <summary>엑셀·구글 시트에서 여러 줄 붙여넣기</summary>
+      <p class="hint" id="paste-help">열 순서: 화자 → 청자 → 원문 호칭 → 번역 호칭 → 말투 → 비고 → 상태. 뒤쪽 열은 비워 둘 수 있습니다.</p>
+      <textarea id="paste" rows="3" aria-label="스프레드시트 데이터" aria-describedby="paste-help" placeholder="시트에서 복사한 줄을 붙여넣으세요"></textarea>
+      <button type="button" id="apply-paste">입력 내용 추가</button>
+    </details>
+    <p id="intake-status" role="status" class="hint"></p>
+  </section>
+  <section class="panel intake" aria-labelledby="list-title">
+    <details>
+      <summary id="list-title">입력 목록</summary>
+      <p class="hint">기록을 눌러 호칭, 말투, 근거와 상태를 편집할 수 있습니다.</p>
+      <ul id="entry-list"></ul>
+    </details>
+  </section>
   <div class="workspace">
     <aside class="panel roster">
       <div class="panel-top"><h2>등장인물</h2><button id="add" class="small" aria-label="등장인물 추가">＋ 추가</button></div>
@@ -31,7 +57,7 @@
         <div class="actions"><select id="export-mode" aria-label="내보낼 표 형식"><option value="matrix">매트릭스</option><option value="list">상세 목록</option></select><button id="csv">CSV</button><button id="copy" class="primary">표 복사</button></div>
       </div>
       <div id="matrix" class="scroll"></div>
-      <div class="legend"><span class="confirmed">확정</span><span class="draft">검토 중</span><span class="na">해당 없음</span><span class="missing">미입력</span></div>
+      <div class="legend"><span class="confirmed">확정</span><span class="draft">검토 중</span><span class="na">해당 없음</span><span class="variants">복수 기록</span><span class="missing">미입력</span></div>
     </section>
   </div>
   <p id="status" role="status"></p>
@@ -49,6 +75,7 @@
 <dialog id="entry-dialog">
   <form id="entry-form">
     <div class="dialog-header"><h2 id="pair"></h2><button type="button" class="close" aria-label="닫기">×</button></div>
+    <label id="variants-label" hidden>이 관계의 기록<select id="variants"></select></label>
     <label>원문 호칭<input name="source" maxlength="250" placeholder="예: 队长"></label>
     <label>번역 호칭<input name="target" maxlength="250" placeholder="예: 대장님"></label>
     <label>말투<input name="tone" maxlength="150" placeholder="예: 존댓말"></label>

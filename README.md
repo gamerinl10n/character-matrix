@@ -14,18 +14,24 @@ An offline dialogue address matrix for game localization.
 | 리아 | — | 하루야 · 반말 | 여러분 · 존댓말 |
 | 하루 | 대장님 · 존댓말 | — | 다들 · 반말 |
 
-## 바로 사용하기
+## 호칭 입력하기
 
-1. [호칭표.html](./%ED%98%B8%EC%B9%AD%ED%91%9C.html)을 열고 GitHub의 **Download raw file** 버튼으로 받은 뒤 브라우저에서 엽니다. 설치와 계정이 필요 없습니다.
-2. 처음에는 **여명 항로** 예시가 표시됩니다. **새 프로젝트**를 눌러 캐릭터와 집단을 추가합니다.
-3. 행과 열이 만나는 칸을 눌러 원문·번역 호칭, 말투, 출처 메모를 입력하고 **검토 중**, **확정**, **해당 없음** 중 하나를 지정합니다.
-4. **표 복사**로 엑셀이나 구글 스프레드시트에 붙여넣거나 **CSV**로 받습니다. **매트릭스**는 번역 호칭을, **상세 목록**은 원문·말투·검수 상태까지 보여 줍니다.
+1. [호칭표.html](./%ED%98%B8%EC%B9%AD%ED%91%9C.html)을 열고 GitHub의 **Download raw file** 버튼으로 받은 뒤 브라우저에서 엽니다.
+2. **새 프로젝트**를 누른 뒤 **호칭 입력**에서 화자와 청자를 입력합니다. 등록된 이름은 자동완성에 표시되고 처음 쓰는 이름은 등장인물에 추가됩니다. 집단은 등장인물 패널에서 유형을 지정할 수 있습니다.
+3. 엑셀이나 구글 시트에서 아래 순서로 여러 행을 복사해 붙여넣으면 매트릭스가 갱신됩니다. 뒤쪽 열은 생략할 수 있고, 상태를 비우면 **검토 중**으로 저장됩니다.
 
-작업은 같은 브라우저 프로필과 실행 위치에 자동 저장됩니다. 다른 기기에서 이어서 편집하려면 **백업 저장**으로 받은 JSON 파일을 **백업 열기**에서 불러오세요.
+| 화자 | 청자 | 원문 호칭 | 번역 호칭 | 말투 | 비고 | 상태 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 리아 | 하루 | 小春 | 하루야 | 반말 | 둘만 있을 때 | 검토 중 |
+| 리아 | 하루 | 春队员 | 하루 대원 | 존댓말 | 공식 브리핑 | 검토 중 |
+
+같은 관계에 여러 기록이 있으면 매트릭스에 **복수 기록**이 표시됩니다. 칸을 눌러 기록마다 장면과 말투를 확인하고, 둘 다 유지하거나 개별 기록을 수정·삭제할 수 있습니다. **입력 목록**에서도 각 기록을 열 수 있습니다.
+
+**표 복사** 또는 **CSV**로 매트릭스나 상세 목록을 내보낼 수 있습니다. 작업은 이 브라우저에 자동 저장됩니다. 다른 기기나 팀원에게 편집 가능한 프로젝트를 넘기려면 **백업 저장**으로 JSON을 받고 **백업 열기**로 불러오세요.
 
 ## English quick start
 
-Download [the standalone HTML file](./%ED%98%B8%EC%B9%AD%ED%91%9C.html) using GitHub’s **Download raw file** button, then open it in your browser. The interface is in Korean. Register characters and groups, then select a cell to record how the speaker in that row addresses the listener in that column. Export the matrix or detailed list as CSV, copy it to a spreadsheet, or back up the editable project as JSON.
+Download [the standalone HTML file](./%ED%98%B8%EC%B9%AD%ED%91%9C.html) using GitHub’s **Download raw file** button, then open it in your browser. The interface is in Korean. Enter one dialogue record or paste rows from a spreadsheet. The matrix updates immediately and preserves multiple records per speaker–listener pair. Export the matrix or detailed list as CSV, copy it to a spreadsheet, or back up the editable project as JSON.
 
 ## 소스
 

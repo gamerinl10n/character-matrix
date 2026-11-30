@@ -83,3 +83,18 @@ dialog input, dialog textarea, dialog select { min-width:0; width:100%; padding:
 }
 button:disabled, button:disabled:hover { opacity:.55; cursor:default; }
 [hidden] { display:none !important; }
+
+.intake { padding: 18px 20px; margin-bottom: 16px; }
+.quick-form { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)) auto; align-items: end; gap: 8px; margin-top: 10px; }
+.quick-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.quick-form input, #paste { min-width: 0; width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.paste-area { margin-top: 14px; }
+summary { cursor: pointer; font-weight: 700; }
+#paste { display: block; margin: 8px 0; resize: vertical; }
+#intake-status:empty { display: none; }
+#entry-list { display: grid; gap: 5px; list-style: none; padding: 0; max-height: 250px; overflow: auto; }
+#entry-list button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.variants { background: #eae4f5; color: #4b396b; }
+@media (max-width: 800px) {
+  .quick-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}

@@ -5,6 +5,8 @@ const storageKey = 'address-matrix-v1';
 const stateLabels = AddressModel.statuses;
 let currentPerson;
 let currentPair;
+let currentEntry;
+let currentVariants;
 let storageError = '';
 let project = AddressModel.demo();
 
@@ -35,8 +37,14 @@ function save(message = '이 브라우저에 저장했습니다.') {
   }
 }
 
-function getEntry(from, to) {
-  return project.entries.find((entry) => entry.from === from && entry.to === to);
+function entryLabel(entry) {
+  return entry.status === 'na' ? stateLabels.na : entry.target || entry.source || '호칭 미입력';
+}
+
+function appendRows(raw) {
+  const result = AddressModel.importRows(project, raw, () => crypto.randomUUID());
+  if (result.added) commit(result.project);
+  $('#intake-status').textContent = `${result.added}줄 추가 · 중복 ${result.skipped}줄 제외`;
 }
 
 function render() {
@@ -61,6 +69,21 @@ function render() {
     return item;
   });
   $('#people').replaceChildren(...roster);
+  const byId = new Map(people.map((person) => [person.id, person]));
+  $('#known-people').replaceChildren(...people.map((person) => {
+    const option = element('option');
+    option.value = person.name;
+    return option;
+  }));
+  $('#entry-list').replaceChildren(...entries.map((entry) => {
+    const item = element('li');
+    const speaker = byId.get(entry.from);
+    const listener = byId.get(entry.to);
+    const button = element('button', `${speaker.name} → ${listener.name} · ${entryLabel(entry)} · ${stateLabels[entry.status]}`);
+    button.addEventListener('click', () => editEntry(speaker, listener, entry));
+    item.append(button);
+    return item;
+  }));
 
   $('#copy').disabled = people.length < 2;
   $('#csv').disabled = people.length < 2;
@@ -80,11 +103,7 @@ function render() {
     header.scope = 'col';
     headers.append(header);
   }
-  const entriesBySpeaker = new Map();
-  for (const entry of entries) {
-    if (!entriesBySpeaker.has(entry.from)) entriesBySpeaker.set(entry.from, new Map());
-    entriesBySpeaker.get(entry.from).set(entry.to, entry);
-  }
+  const grouped = AddressModel.groupEntries(entries);
   const body = table.createTBody();
   for (const speaker of people) {
     const row = body.insertRow();
@@ -98,12 +117,16 @@ function render() {
         cell.textContent = '—';
         continue;
       }
-      const entry = entriesBySpeaker.get(speaker.id)?.get(listener.id);
-      const button = element('button', '', `cell ${entry?.status ?? 'missing'}`);
-      const label = entry?.status === 'na' ? stateLabels.na : entry?.target || entry?.source || '＋ 입력';
+      const variants = grouped.get(AddressModel.pairKey(speaker.id, listener.id)) ?? [];
+      const first = variants[0];
+      const multiple = variants.length > 1;
+      const label = first ? [...new Set(variants.map(entryLabel))].join(' / ') : '＋ 입력';
+      const button = element('button', '', `cell ${multiple ? 'variants' : first?.status ?? 'missing'}`);
       button.append(element('span', label));
-      if (entry && entry.status !== 'na') {
-        button.append(element('small', [stateLabels[entry.status], entry.tone].filter(Boolean).join(' · ')));
+      if (multiple) {
+        button.append(element('small', `복수 기록 ${variants.length}건`));
+      } else if (first && first.status !== 'na') {
+        button.append(element('small', [stateLabels[first.status], first.tone].filter(Boolean).join(' · ')));
       }
       button.setAttribute('aria-label', `${speaker.name} → ${listener.name} · ${label}`);
       button.addEventListener('click', () => editEntry(speaker, listener));
@@ -126,19 +149,32 @@ function editPerson(person) {
   $('#person-dialog').showModal();
 }
 
-function editEntry(speaker, listener) {
-  currentPair = { from: speaker.id, to: listener.id };
-  const entry = getEntry(speaker.id, listener.id);
+function loadEntry(entry) {
+  currentEntry = entry;
   const form = $('#entry-form');
-  form.reset();
   $('#entry-error').textContent = '';
-  $('#pair').textContent = `${speaker.name} → ${listener.name}`;
   $('#remove-entry').hidden = !entry;
-  if (entry) {
-    for (const field of ['source', 'target', 'tone', 'note', 'status']) form.elements.namedItem(field).value = entry[field];
+  for (const field of ['source', 'target', 'tone', 'note', 'status']) {
+    form.elements.namedItem(field).value = entry?.[field] ?? (field === 'status' ? 'draft' : '');
   }
+}
+
+function editEntry(speaker, listener, selected) {
+  currentPair = { from: speaker.id, to: listener.id };
+  currentVariants = project.entries.filter((entry) => entry.from === speaker.id && entry.to === listener.id);
+  const options = currentVariants.map((entry, index) => {
+    const context = entry.note.split(/\r?\n/, 1)[0].slice(0, 60);
+    return new Option([`${index + 1}. ${entryLabel(entry)}`, entry.tone, context].filter(Boolean).join(' · '), index);
+  });
+  $('#variants').replaceChildren(...options, new Option('새 기록 추가', 'new'));
+  $('#variants-label').hidden = !currentVariants.length;
+  $('#variants').value = currentVariants.length ? String(selected ? currentVariants.indexOf(selected) : 0) : 'new';
+  $('#pair').textContent = `${speaker.name} → ${listener.name}`;
+  loadEntry(currentVariants[Number($('#variants').value)]);
   $('#entry-dialog').showModal();
 }
+
+$('#variants').addEventListener('change', (event) => loadEntry(currentVariants[Number(event.currentTarget.value)]));
 
 function commit(candidate) {
   project = AddressModel.validate(candidate);
@@ -175,10 +211,12 @@ $('#entry-form').addEventListener('submit', (event) => {
     $('#entry-error').textContent = '호칭, 말투 또는 메모를 입력하세요.';
     return;
   }
-  const { from, to } = currentPair;
-  const entries = project.entries.filter((item) => item.from !== from || item.to !== to);
+  const updated = { ...currentPair, ...fields };
+  const entries = currentEntry
+    ? project.entries.map((entry) => entry === currentEntry ? updated : entry)
+    : [...project.entries, updated];
   try {
-    commit({ ...project, entries: [...entries, { ...currentPair, ...fields }] });
+    commit({ ...project, entries });
     $('#entry-dialog').close();
   } catch (error) {
     $('#entry-error').textContent = error.message;
@@ -198,8 +236,7 @@ $('#remove-person').addEventListener('click', () => {
 
 $('#remove-entry').addEventListener('click', () => {
   if (!confirm('이 방향의 호칭 기록을 삭제할까요?')) return;
-  const { from, to } = currentPair;
-  commit({ ...project, entries: project.entries.filter((item) => item.from !== from || item.to !== to) });
+  commit({ ...project, entries: project.entries.filter((item) => item !== currentEntry) });
   $('#entry-dialog').close();
 });
 
@@ -207,6 +244,40 @@ for (const button of document.querySelectorAll('.close')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
 $('#add').addEventListener('click', () => editPerson());
+
+$('#quick-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = ['speaker', 'listener', 'source', 'target', 'tone'].map((field) => form.elements.namedItem(field).value);
+  const raw = values.map((value) => '"' + value.replaceAll('"', '""') + '"').join('\t');
+  try {
+    appendRows(raw);
+    for (const field of ['listener', 'source', 'target', 'tone']) form.elements.namedItem(field).value = '';
+    form.elements.namedItem('listener').focus();
+  } catch (error) {
+    $('#intake-status').textContent = error.message;
+  }
+});
+
+function applyPaste() {
+  const field = $('#paste');
+  try {
+    appendRows(field.value);
+    field.value = '';
+  } catch (error) {
+    $('#intake-status').textContent = error.message;
+  }
+}
+
+$('#apply-paste').addEventListener('click', applyPaste);
+$('#paste').addEventListener('paste', (event) => {
+  if (event.currentTarget.value.trim()) return;
+  const raw = event.clipboardData?.getData('text/plain');
+  if (!raw?.includes('\t')) return;
+  event.preventDefault();
+  event.currentTarget.value = raw;
+  applyPaste();
+});
 
 $('#title').addEventListener('change', (event) => {
   project.title = event.currentTarget.value.trim() || AddressModel.empty().title;
