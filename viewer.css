@@ -1,0 +1,20 @@
+.viewer { max-width: 1340px; }
+.connect { max-width: 760px; padding: clamp(20px, 4vw, 42px); margin: 16px auto 26px; }
+.connect h1 { font-size: clamp(28px, 5vw, 46px); letter-spacing: -.07em; line-height: 1.18; margin: 0; }
+.connect form { margin-top: 24px; }
+.connect label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+.connect-actions, .connect-footer { display: flex; align-items: center; gap: 8px; }
+.connect-actions input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.connect-footer { margin-top: 10px; }
+.viewer a, .brandbar a { color: var(--accent); font-size: 13px; font-weight: 700; text-underline-offset: 3px; }
+#stage:empty { display: none; }
+#progress { width: 100%; margin-top: 8px; accent-color: var(--accent); }
+#records { display: grid; gap: 10px; }
+#records article { background: var(--paper); padding: 12px; border-radius: 8px; overflow-wrap: anywhere; }
+#records h3, #records dl { margin: 0; }
+#records dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin-top: 8px; }
+#records dt { color: var(--muted); }
+#records dd { margin: 0; white-space: pre-wrap; }
+@media (max-width: 440px) {
+  .connect-actions { align-items: stretch; flex-direction: column; }
+}
