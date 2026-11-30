@@ -90,6 +90,21 @@ dialog input, dialog textarea, dialog select { min-width:0; width:100%; padding:
 }
 button:disabled, button:disabled:hover { opacity:.55; cursor:default; }
 [hidden] { display:none !important; }
+
+.intake { padding: 18px 20px; margin-bottom: 16px; }
+.quick-form { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)) auto; align-items: end; gap: 8px; margin-top: 10px; }
+.quick-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+.quick-form input, #paste { min-width: 0; width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.paste-area { margin-top: 14px; }
+summary { cursor: pointer; font-weight: 700; }
+#paste { display: block; margin: 8px 0; resize: vertical; }
+#intake-status:empty { display: none; }
+#entry-list { display: grid; gap: 5px; list-style: none; padding: 0; max-height: 250px; overflow: auto; }
+#entry-list button { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.variants { background: #eae4f5; color: #4b396b; }
+@media (max-width: 800px) {
+  .quick-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
 </style>
 </head>
 <body>
@@ -103,6 +118,32 @@ button:disabled, button:disabled:hover { opacity:.55; cursor:default; }
     <div><label for="title" class="eyebrow">프로젝트 이름</label><input id="title" maxlength="120"><p id="summary"></p></div>
     <div class="actions"><button id="new">새 프로젝트</button><button id="demo">예시 열기</button></div>
   </section>
+  <section class="panel intake" aria-labelledby="intake-title">
+    <h2 id="intake-title">호칭 입력</h2>
+    <form id="quick-form" class="quick-form">
+      <label>화자<input name="speaker" list="known-people" required placeholder="리아"></label>
+      <label>청자<input name="listener" list="known-people" required placeholder="하루"></label>
+      <label>원문 호칭<input name="source" placeholder="小春"></label>
+      <label>번역 호칭<input name="target" placeholder="하루야"></label>
+      <label>말투<input name="tone" placeholder="반말"></label>
+      <button class="primary">한 줄 추가</button>
+    </form>
+    <datalist id="known-people"></datalist>
+    <details open class="paste-area">
+      <summary>엑셀·구글 시트에서 여러 줄 붙여넣기</summary>
+      <p class="hint" id="paste-help">열 순서: 화자 → 청자 → 원문 호칭 → 번역 호칭 → 말투 → 비고 → 상태. 뒤쪽 열은 비워 둘 수 있습니다.</p>
+      <textarea id="paste" rows="3" aria-label="스프레드시트 데이터" aria-describedby="paste-help" placeholder="시트에서 복사한 줄을 붙여넣으세요"></textarea>
+      <button type="button" id="apply-paste">입력 내용 추가</button>
+    </details>
+    <p id="intake-status" role="status" class="hint"></p>
+  </section>
+  <section class="panel intake" aria-labelledby="list-title">
+    <details>
+      <summary id="list-title">입력 목록</summary>
+      <p class="hint">기록을 눌러 호칭, 말투, 근거와 상태를 편집할 수 있습니다.</p>
+      <ul id="entry-list"></ul>
+    </details>
+  </section>
   <div class="workspace">
     <aside class="panel roster">
       <div class="panel-top"><h2>등장인물</h2><button id="add" class="small" aria-label="등장인물 추가">＋ 추가</button></div>
@@ -115,7 +156,7 @@ button:disabled, button:disabled:hover { opacity:.55; cursor:default; }
         <div class="actions"><select id="export-mode" aria-label="내보낼 표 형식"><option value="matrix">매트릭스</option><option value="list">상세 목록</option></select><button id="csv">CSV</button><button id="copy" class="primary">표 복사</button></div>
       </div>
       <div id="matrix" class="scroll"></div>
-      <div class="legend"><span class="confirmed">확정</span><span class="draft">검토 중</span><span class="na">해당 없음</span><span class="missing">미입력</span></div>
+      <div class="legend"><span class="confirmed">확정</span><span class="draft">검토 중</span><span class="na">해당 없음</span><span class="variants">복수 기록</span><span class="missing">미입력</span></div>
     </section>
   </div>
   <p id="status" role="status"></p>
@@ -133,6 +174,7 @@ button:disabled, button:disabled:hover { opacity:.55; cursor:default; }
 <dialog id="entry-dialog">
   <form id="entry-form">
     <div class="dialog-header"><h2 id="pair"></h2><button type="button" class="close" aria-label="닫기">×</button></div>
+    <label id="variants-label" hidden>이 관계의 기록<select id="variants"></select></label>
     <label>원문 호칭<input name="source" maxlength="250" placeholder="예: 队长"></label>
     <label>번역 호칭<input name="target" maxlength="250" placeholder="예: 대장님"></label>
     <label>말투<input name="tone" maxlength="150" placeholder="예: 존댓말"></label>
@@ -149,7 +191,11 @@ const AddressModel = (() => {
     confirmed: '확정',
     na: '해당 없음',
   });
+  const listHeader = ['화자', '청자', '원문 호칭', '번역 호칭', '말투', '비고', '상태'];
   const pairKey = (from, to) => JSON.stringify([from, to]);
+  const entryKey = ({ from, to, source, target, tone, note, status }) =>
+    JSON.stringify([from, to, source, target, tone, note, status]);
+  const nameKey = name => name.trim().normalize('NFC');
   const isText = value => typeof value === 'string';
   const hasText = value => isText(value) && value.trim().length > 0;
   const spreadsheetFormula = /^[\s\p{Cc}\p{Cf}]*[=+\-@＝＋－＠]/u;
@@ -201,39 +247,180 @@ const AddressModel = (() => {
       if (ids.has(person.id)) {
         throw new Error('프로젝트에 중복된 인물 또는 그룹 ID가 있습니다.');
       }
-      const name = person.name.trim().normalize('NFC');
+      const name = nameKey(person.name);
       if (names.has(name)) throw new Error('표시 이름을 서로 다르게 입력하세요.');
       names.add(name);
       ids.add(person.id);
     }
 
-    const pairs = new Set();
     for (const [index, entry] of project.entries.entries()) {
       if (!entry || !ids.has(entry.from) || !ids.has(entry.to) || entry.from === entry.to
           || ![entry.source, entry.target, entry.tone, entry.note].every(isText)
           || !isText(entry.status) || !Object.hasOwn(statuses, entry.status)) {
         throw new Error(`${index + 1}번째 호칭의 형식 또는 화자·청자가 올바르지 않습니다.`);
       }
-      const key = pairKey(entry.from, entry.to);
-      if (pairs.has(key)) {
-        throw new Error('같은 화자·청자 조합의 호칭 항목이 중복되었습니다.');
-      }
-      pairs.add(key);
     }
 
     return project;
   }
 
+  function groupEntries(entries) {
+    const groups = new Map();
+    for (const entry of entries) {
+      const key = pairKey(entry.from, entry.to);
+      const variants = groups.get(key) ?? [];
+      variants.push(entry);
+      groups.set(key, variants);
+    }
+    return groups;
+  }
+
+  function parseTsv(text) {
+    const rows = [];
+    let fields = [];
+    let field = '';
+    let state = 'unquoted';
+    let line = 1;
+    let rowLine = 1;
+
+    const endField = () => {
+      fields.push(field);
+      field = '';
+      state = 'unquoted';
+    };
+    const endRow = () => {
+      endField();
+      if (fields.some(hasText)) rows.push({ line: rowLine, fields });
+      fields = [];
+    };
+
+    for (let i = text.startsWith('\uFEFF') ? 1 : 0; i < text.length; i += 1) {
+      const character = text[i];
+      const newline = character === '\r' || character === '\n';
+
+      if (newline) {
+        line += 1;
+        const length = character === '\r' && text[i + 1] === '\n' ? 2 : 1;
+        if (state === 'quoted') {
+          field += text.slice(i, i + length);
+        } else {
+          endRow();
+          rowLine = line;
+        }
+        i += length - 1;
+      } else if (state === 'quoted') {
+        if (character !== '"') {
+          field += character;
+        } else if (text[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else {
+          state = 'closed';
+        }
+      } else if (character === '\t') {
+        endField();
+      } else if (state === 'closed') {
+        throw new Error(`${line}번째 줄의 닫는 큰따옴표 뒤에는 탭이나 줄바꿈이 와야 합니다.`);
+      } else if (character === '"' && field === '') {
+        state = 'quoted';
+      } else {
+        field += character;
+      }
+    }
+
+    if (state === 'quoted') throw new Error(`${rowLine}번째 줄에서 시작한 큰따옴표가 닫히지 않았습니다.`);
+    endRow();
+    return rows;
+  }
+
+  function importRows(project, text, makeId) {
+    validate(project);
+    const rows = parseTsv(text);
+    const first = rows[0]?.fields;
+    if (first && first.length >= 2 && first.every((field, index) => field === listHeader[index])) {
+      rows.shift();
+    }
+    if (!rows.length) throw new Error('가져올 호칭 행이 없습니다.');
+
+    const people = [...project.people];
+    const entries = [...project.entries];
+    const peopleByName = new Map(people.map(person => [nameKey(person.name), person]));
+    const peopleByOriginal = new Map();
+    for (const person of people) {
+      if (!hasText(person.original)) continue;
+      const key = nameKey(person.original);
+      peopleByOriginal.set(key, peopleByOriginal.has(key) ? null : person);
+    }
+
+    const resolvePerson = (value, line) => {
+      const key = nameKey(value);
+      if (!key) throw new Error(`${line}번째 줄에 화자와 청자를 모두 입력하세요.`);
+      const exact = peopleByName.get(key);
+      if (exact) return exact.id;
+      const original = peopleByOriginal.get(key);
+      if (original === null) {
+        throw new Error(`${line}번째 줄의 원문 이름 ‘${value}’에 해당하는 인물이 여러 명입니다. 표시 이름을 사용하세요.`);
+      }
+      if (original) return original.id;
+
+      const person = { id: makeId(), name: value.trim(), original: '', kind: 'person' };
+      people.push(person);
+      peopleByName.set(key, person);
+      return person.id;
+    };
+
+    const statusesByLabel = new Map(Object.entries(statuses).map(([key, label]) => [label, key]));
+    const knownEntries = new Set(entries.map(entryKey));
+    let skipped = 0;
+
+    for (const { line, fields } of rows) {
+      if (fields.length < 2 || fields.length > listHeader.length) {
+        throw new Error(`${line}번째 줄의 열 수가 올바르지 않습니다. 탭으로 구분된 2~7개 열을 사용하세요.`);
+      }
+      const [speaker, listener, source = '', target = '', tone = '', note = '', rawStatus = ''] = fields;
+      const label = rawStatus.trim();
+      const status = label ? statusesByLabel.get(label) ?? label : 'draft';
+      if (!Object.hasOwn(statuses, status)) throw new Error(`${line}번째 줄의 상태 ‘${label}’를 확인하세요.`);
+
+      if (status === 'confirmed' && !hasText(target)) {
+        throw new Error(`${line}번째 줄을 확정하려면 번역 호칭을 입력하세요.`);
+      }
+      if (status === 'draft' && ![source, target, tone, note].some(hasText)) {
+        throw new Error(`${line}번째 줄에 호칭, 말투 또는 비고를 입력하세요.`);
+      }
+
+      const from = resolvePerson(speaker, line);
+      const to = resolvePerson(listener, line);
+      if (from === to) throw new Error(`${line}번째 줄의 화자와 청자가 같습니다.`);
+
+      const entry = { from, to, source, target, tone, note, status };
+      const key = entryKey(entry);
+      if (knownEntries.has(key)) {
+        skipped += 1;
+      } else {
+        knownEntries.add(key);
+        entries.push(entry);
+      }
+    }
+
+    return {
+      project: validate({ ...project, people, entries }),
+      added: rows.length - skipped,
+      skipped,
+    };
+  }
+
   function exportRows(project, mode) {
     if (mode === 'matrix') {
-      const entries = new Map(project.entries.map(entry => [pairKey(entry.from, entry.to), entry]));
+      const groups = groupEntries(project.entries);
       return [
         ['화자 ↓ / 청자 →', ...project.people.map(person => person.name)],
         ...project.people.map(from => [
           from.name,
           ...project.people.map(to => {
-            const entry = entries.get(pairKey(from.id, to.id));
-            return entry?.status === 'na' ? statuses.na : entry?.target ?? '';
+            const variants = groups.get(pairKey(from.id, to.id)) ?? [];
+            const targets = variants.map(entry => entry.status === 'na' ? statuses.na : entry.target);
+            return [...new Set(targets.filter(hasText))].join('\n');
           }),
         ]),
       ];
@@ -243,7 +430,7 @@ const AddressModel = (() => {
     const names = new Map(project.people.map(person => [person.id, person.name]));
 
     return [
-      ['화자', '청자', '원문 호칭', '번역 호칭', '말투', '비고', '상태'],
+      listHeader.slice(),
       ...project.entries.map(entry => [
         names.get(entry.from), names.get(entry.to), entry.source, entry.target, entry.tone,
         entry.note, statuses[entry.status],
@@ -260,7 +447,7 @@ const AddressModel = (() => {
     }).join(delimiter)).join('\r\n');
   }
 
-  return { demo, empty, validate, exportRows, serialize, statuses };
+  return { demo, empty, validate, importRows, exportRows, serialize, statuses, groupEntries, pairKey };
 })();
 
 </script>
@@ -272,6 +459,8 @@ const storageKey = 'address-matrix-v1';
 const stateLabels = AddressModel.statuses;
 let currentPerson;
 let currentPair;
+let currentEntry;
+let currentVariants;
 let storageError = '';
 let project = AddressModel.demo();
 
@@ -302,8 +491,14 @@ function save(message = '이 브라우저에 저장했습니다.') {
   }
 }
 
-function getEntry(from, to) {
-  return project.entries.find((entry) => entry.from === from && entry.to === to);
+function entryLabel(entry) {
+  return entry.status === 'na' ? stateLabels.na : entry.target || entry.source || '호칭 미입력';
+}
+
+function appendRows(raw) {
+  const result = AddressModel.importRows(project, raw, () => crypto.randomUUID());
+  if (result.added) commit(result.project);
+  $('#intake-status').textContent = `${result.added}줄 추가 · 중복 ${result.skipped}줄 제외`;
 }
 
 function render() {
@@ -328,6 +523,21 @@ function render() {
     return item;
   });
   $('#people').replaceChildren(...roster);
+  const byId = new Map(people.map((person) => [person.id, person]));
+  $('#known-people').replaceChildren(...people.map((person) => {
+    const option = element('option');
+    option.value = person.name;
+    return option;
+  }));
+  $('#entry-list').replaceChildren(...entries.map((entry) => {
+    const item = element('li');
+    const speaker = byId.get(entry.from);
+    const listener = byId.get(entry.to);
+    const button = element('button', `${speaker.name} → ${listener.name} · ${entryLabel(entry)} · ${stateLabels[entry.status]}`);
+    button.addEventListener('click', () => editEntry(speaker, listener, entry));
+    item.append(button);
+    return item;
+  }));
 
   $('#copy').disabled = people.length < 2;
   $('#csv').disabled = people.length < 2;
@@ -347,11 +557,7 @@ function render() {
     header.scope = 'col';
     headers.append(header);
   }
-  const entriesBySpeaker = new Map();
-  for (const entry of entries) {
-    if (!entriesBySpeaker.has(entry.from)) entriesBySpeaker.set(entry.from, new Map());
-    entriesBySpeaker.get(entry.from).set(entry.to, entry);
-  }
+  const grouped = AddressModel.groupEntries(entries);
   const body = table.createTBody();
   for (const speaker of people) {
     const row = body.insertRow();
@@ -365,12 +571,16 @@ function render() {
         cell.textContent = '—';
         continue;
       }
-      const entry = entriesBySpeaker.get(speaker.id)?.get(listener.id);
-      const button = element('button', '', `cell ${entry?.status ?? 'missing'}`);
-      const label = entry?.status === 'na' ? stateLabels.na : entry?.target || entry?.source || '＋ 입력';
+      const variants = grouped.get(AddressModel.pairKey(speaker.id, listener.id)) ?? [];
+      const first = variants[0];
+      const multiple = variants.length > 1;
+      const label = first ? [...new Set(variants.map(entryLabel))].join(' / ') : '＋ 입력';
+      const button = element('button', '', `cell ${multiple ? 'variants' : first?.status ?? 'missing'}`);
       button.append(element('span', label));
-      if (entry && entry.status !== 'na') {
-        button.append(element('small', [stateLabels[entry.status], entry.tone].filter(Boolean).join(' · ')));
+      if (multiple) {
+        button.append(element('small', `복수 기록 ${variants.length}건`));
+      } else if (first && first.status !== 'na') {
+        button.append(element('small', [stateLabels[first.status], first.tone].filter(Boolean).join(' · ')));
       }
       button.setAttribute('aria-label', `${speaker.name} → ${listener.name} · ${label}`);
       button.addEventListener('click', () => editEntry(speaker, listener));
@@ -393,19 +603,32 @@ function editPerson(person) {
   $('#person-dialog').showModal();
 }
 
-function editEntry(speaker, listener) {
-  currentPair = { from: speaker.id, to: listener.id };
-  const entry = getEntry(speaker.id, listener.id);
+function loadEntry(entry) {
+  currentEntry = entry;
   const form = $('#entry-form');
-  form.reset();
   $('#entry-error').textContent = '';
-  $('#pair').textContent = `${speaker.name} → ${listener.name}`;
   $('#remove-entry').hidden = !entry;
-  if (entry) {
-    for (const field of ['source', 'target', 'tone', 'note', 'status']) form.elements.namedItem(field).value = entry[field];
+  for (const field of ['source', 'target', 'tone', 'note', 'status']) {
+    form.elements.namedItem(field).value = entry?.[field] ?? (field === 'status' ? 'draft' : '');
   }
+}
+
+function editEntry(speaker, listener, selected) {
+  currentPair = { from: speaker.id, to: listener.id };
+  currentVariants = project.entries.filter((entry) => entry.from === speaker.id && entry.to === listener.id);
+  const options = currentVariants.map((entry, index) => {
+    const context = entry.note.split(/\r?\n/, 1)[0].slice(0, 60);
+    return new Option([`${index + 1}. ${entryLabel(entry)}`, entry.tone, context].filter(Boolean).join(' · '), index);
+  });
+  $('#variants').replaceChildren(...options, new Option('새 기록 추가', 'new'));
+  $('#variants-label').hidden = !currentVariants.length;
+  $('#variants').value = currentVariants.length ? String(selected ? currentVariants.indexOf(selected) : 0) : 'new';
+  $('#pair').textContent = `${speaker.name} → ${listener.name}`;
+  loadEntry(currentVariants[Number($('#variants').value)]);
   $('#entry-dialog').showModal();
 }
+
+$('#variants').addEventListener('change', (event) => loadEntry(currentVariants[Number(event.currentTarget.value)]));
 
 function commit(candidate) {
   project = AddressModel.validate(candidate);
@@ -442,10 +665,12 @@ $('#entry-form').addEventListener('submit', (event) => {
     $('#entry-error').textContent = '호칭, 말투 또는 메모를 입력하세요.';
     return;
   }
-  const { from, to } = currentPair;
-  const entries = project.entries.filter((item) => item.from !== from || item.to !== to);
+  const updated = { ...currentPair, ...fields };
+  const entries = currentEntry
+    ? project.entries.map((entry) => entry === currentEntry ? updated : entry)
+    : [...project.entries, updated];
   try {
-    commit({ ...project, entries: [...entries, { ...currentPair, ...fields }] });
+    commit({ ...project, entries });
     $('#entry-dialog').close();
   } catch (error) {
     $('#entry-error').textContent = error.message;
@@ -465,8 +690,7 @@ $('#remove-person').addEventListener('click', () => {
 
 $('#remove-entry').addEventListener('click', () => {
   if (!confirm('이 방향의 호칭 기록을 삭제할까요?')) return;
-  const { from, to } = currentPair;
-  commit({ ...project, entries: project.entries.filter((item) => item.from !== from || item.to !== to) });
+  commit({ ...project, entries: project.entries.filter((item) => item !== currentEntry) });
   $('#entry-dialog').close();
 });
 
@@ -474,6 +698,40 @@ for (const button of document.querySelectorAll('.close')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
 $('#add').addEventListener('click', () => editPerson());
+
+$('#quick-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const values = ['speaker', 'listener', 'source', 'target', 'tone'].map((field) => form.elements.namedItem(field).value);
+  const raw = values.map((value) => '"' + value.replaceAll('"', '""') + '"').join('\t');
+  try {
+    appendRows(raw);
+    for (const field of ['listener', 'source', 'target', 'tone']) form.elements.namedItem(field).value = '';
+    form.elements.namedItem('listener').focus();
+  } catch (error) {
+    $('#intake-status').textContent = error.message;
+  }
+});
+
+function applyPaste() {
+  const field = $('#paste');
+  try {
+    appendRows(field.value);
+    field.value = '';
+  } catch (error) {
+    $('#intake-status').textContent = error.message;
+  }
+}
+
+$('#apply-paste').addEventListener('click', applyPaste);
+$('#paste').addEventListener('paste', (event) => {
+  if (event.currentTarget.value.trim()) return;
+  const raw = event.clipboardData?.getData('text/plain');
+  if (!raw?.includes('\t')) return;
+  event.preventDefault();
+  event.currentTarget.value = raw;
+  applyPaste();
+});
 
 $('#title').addEventListener('change', (event) => {
   project.title = event.currentTarget.value.trim() || AddressModel.empty().title;
