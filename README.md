@@ -1,9 +1,11 @@
 # Character Matrix
 
+**한국어** · [English](README.en.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+
 **게임 번역가를 위한 캐릭터 호칭표**  
 An offline dialogue address matrix for game localization.
 
-[**실행 파일 받기**](./%ED%98%B8%EC%B9%AD%ED%91%9C.html) · [버그 및 기능 제안](https://github.com/gamerinl10n/character-matrix/issues)
+[**실행 파일 받기**](./%ED%98%B8%EC%B9%AD%ED%91%9C.html) · [시트 예시 열기](https://gamerinl10n.github.io/character-matrix/feishu.html) · [버그 및 기능 제안](https://github.com/gamerinl10n/character-matrix/issues)
 
 ## 같은 두 캐릭터도 서로 다르게 부릅니다
 
@@ -30,6 +32,8 @@ An offline dialogue address matrix for game localization.
 **표 복사** 또는 **CSV**로 매트릭스나 상세 목록을 내보낼 수 있습니다. 작업은 이 브라우저에 자동 저장됩니다. 다른 기기나 팀원에게 편집 가능한 프로젝트를 넘기려면 **백업 저장**으로 JSON을 받고 **백업 열기**로 불러오세요.
 
 ## English quick start
+
+[Read the full English quick start](README.en.md).
 
 Download [the standalone HTML file](./%ED%98%B8%EC%B9%AD%ED%91%9C.html) using GitHub’s **Download raw file** button, then open it in your browser. The interface is in Korean. Enter one dialogue record or paste rows from a spreadsheet. The matrix updates immediately and preserves multiple records per speaker–listener pair. Export the matrix or detailed list as CSV, copy it to a spreadsheet, or back up the editable project as JSON.
 
